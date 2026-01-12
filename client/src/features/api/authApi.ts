@@ -47,6 +47,12 @@ const authApi = appApi.injectEndpoints({
       }),
     }),
 
+    //Get all users
+    getAllUsers: build.query<any, void>({
+  query: () => "/auth/get-allusers",
+}),
+
+
     //Get user
     getUser: build.query({
       query: (email) => ({ url: "/auth/get-user?email=" + email }),
@@ -62,5 +68,6 @@ export const {
   useLazyGetUserQuery,
   useSendResetEmailMutation,
   useResetPasswordMutation,
-  useLogoutMutation
+  useLogoutMutation,
+  useGetAllUsersQuery
 } = authApi;

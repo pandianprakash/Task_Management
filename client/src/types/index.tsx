@@ -36,7 +36,11 @@ export interface TaskModalProp {
 export interface NewSpaceProp extends TaskModalProp {}
 
 export interface JoinSpaceProp extends TaskModalProp {}
-
+export interface FileType {
+  name: string;
+  type: string; // e.g., "image/png", "application/pdf"
+  url: string;  // served file URL (/uploads/...)
+}
 export interface TaskProp {
   _id: string;
   title: string;
@@ -46,6 +50,14 @@ export interface TaskProp {
   adminId: string;
   assignee: { name: string; _id: string };
   workspace_id: string;
+  priority: "low" | "medium" | "high";
+  tags: string[];
+   attachments: FileType[];
+  createdAt: string;
+  updatedAt: string;  
+
+  __v: number;
+
 }
 
 export interface NoteProp {
@@ -54,6 +66,14 @@ export interface NoteProp {
   workspace_id: string;
   user: string;
   text: string
+  createdAt: string;
+  updatedAt: string;
+  __v: number;
+  files: string[];
+  links: string[];
+  images: string[];
+  todos: string[];
+
 }
 
 export interface ModalWrapperProp extends TaskModalProp {

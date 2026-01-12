@@ -12,10 +12,30 @@ interface ISocket extends Socket {
 }
 
 export function setupSocket(httpServer: any): Server {
-  const redisClient =
-    process.env.NODE_ENV === "development"
-      ? new Redis({ port: 6379, host: "127.0.0.1" })
-      : new Redis(`${process.env.REDIS_HOST}`);
+  let redisClient: Redis | null = null;
+  let adapter: any = undefined;
+  let sessionStore: any;
+
+  // Enable Redis only if explicitly set
+  if (process.env.USE_REDIS === "true") {
+    redisClient =
+      process.env.NODE_ENV === "development"
+        ? new Redis({ port: 6379, host: "127.0.0.1" })
+        : new Redis(process.env.REDIS_HOST || "");
+
+    adapter = require("socket.io-redis")({
+      pubClient: redisClient,
+      subClient: redisClient.duplicate(),
+    });
+
+    sessionStore = new RedisSessionStore(redisClient);
+    console.log("✅ Redis adapter enabled");
+  } else {
+    // fallback to in-memory session store if Redis is not enabled
+    sessionStore = new Map<string, any>();
+    console.log("⚠️ Running without Redis adapter (in-memory session store)");
+  }
+
   const io = require("socket.io")(httpServer, {
     cors: {
       origin:
@@ -23,25 +43,25 @@ export function setupSocket(httpServer: any): Server {
           ? "https://tasks-manager-io.netlify.app"
           : "http://localhost:5173",
     },
-    adapter: require("socket.io-redis")({
-      pubClient: redisClient,
-      subClient: redisClient.duplicate(),
-    }),
+    adapter,
   });
 
-  const sessionStore = new RedisSessionStore(redisClient);
-  /**Socket IO implementation*/
-  //Middeware
+  /** Socket IO implementation */
   io.use(async (socket: ISocket, next: NextFunction) => {
     const sessionID = socket.handshake.auth.sessionID;
+
     if (sessionID) {
-      const session = await sessionStore.findSession(sessionID);
+      const session = redisClient
+        ? await (sessionStore as RedisSessionStore).findSession(sessionID)
+        : (sessionStore as Map<string, any>).get(sessionID);
+
       if (session) {
         socket.sessionID = sessionID;
         socket.userID = session.userID;
         return next();
       }
     }
+
     const userID = socket.handshake.auth.userID;
     if (!userID) return next(new Error("invalid user ID"));
 
@@ -52,10 +72,17 @@ export function setupSocket(httpServer: any): Server {
 
   io.on("connection", async (socket: ISocket) => {
     // persist session
-    sessionStore.saveSession(socket.sessionID!, {
-      userID: socket.userID,
-      connected: true,
-    });
+    if (redisClient) {
+      (sessionStore as RedisSessionStore).saveSession(socket.sessionID!, {
+        userID: socket.userID,
+        connected: true,
+      });
+    } else {
+      (sessionStore as Map<string, any>).set(socket.sessionID!, {
+        userID: socket.userID,
+        connected: true,
+      });
+    }
 
     // emit session details
     socket.emit("session", {
@@ -68,7 +95,9 @@ export function setupSocket(httpServer: any): Server {
 
     // fetch existing users
     const users: any[] = [];
-    const [sessions] = await Promise.all([sessionStore.findAllSessions()]);
+    const sessions = redisClient
+      ? await (sessionStore as RedisSessionStore).findAllSessions()
+      : Array.from((sessionStore as Map<string, any>).values());
 
     sessions.forEach((session) => {
       users.push({
@@ -83,13 +112,11 @@ export function setupSocket(httpServer: any): Server {
     socket.broadcast.emit("user connected", {
       userID: socket.userID,
       connected: true,
-      // messages: [],
     });
 
-    // forward the private message to the right recipient (and to other tabs of the sender)
+    // forward the private message to the right recipient
     socket.on("private message", (data) => {
       socket.to(data.receiver._id).emit("private message", data);
-      //socket.emit("private message", data);
     });
 
     // notify users upon disconnection
@@ -100,11 +127,18 @@ export function setupSocket(httpServer: any): Server {
       if (isDisconnected) {
         // notify other users
         socket.broadcast.emit("user disconnected", socket.userID);
-        // update the connection status of the session
-        sessionStore.saveSession(socket.sessionID!, {
-          userID: socket.userID,
-          connected: false,
-        });
+
+        if (redisClient) {
+          (sessionStore as RedisSessionStore).saveSession(socket.sessionID!, {
+            userID: socket.userID,
+            connected: false,
+          });
+        } else {
+          (sessionStore as Map<string, any>).set(socket.sessionID!, {
+            userID: socket.userID,
+            connected: false,
+          });
+        }
       }
     });
   });

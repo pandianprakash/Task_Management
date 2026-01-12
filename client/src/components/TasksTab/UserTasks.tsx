@@ -10,17 +10,17 @@ export default function UserTasks() {
   const { user } = useAccountContext();
   const { spaceId } = useWorkSpaceContext();
 
-  const { data: tasks = [], isLoading } = useGetUserTasksQuery({
-    workspace_id: spaceId,
-    userId: user.userId
-  });
+const { data: tasks = [], isLoading } = useGetUserTasksQuery({
+  workspace_id: spaceId,
+  userId: user.userId,
+});
 
   if (isLoading) {
     return <Loader />;
   }
 
   return (
-    <div className="py-2 h-[600px] overflow-y-auto">
+    <div className="py-2 overflow-y-auto">
       {tasks && tasks.length === 0 ? (
         <p className="text-sm">No Tasks</p>
       ) : (

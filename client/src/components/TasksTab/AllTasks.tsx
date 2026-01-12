@@ -13,8 +13,7 @@ export default function AllTasks({
 }) {
   const { spaceId } = useWorkSpaceContext();
   const [tasks, setTasks] = useState<any[]>([]);
-  const [fetchTasks, { isLoading }] =
-    useLazyGetWorkSpaceTasksQuery();
+  const [fetchTasks, { isLoading }] = useLazyGetWorkSpaceTasksQuery();
 
   useEffect(() => {
     async function fetchData() {
@@ -23,19 +22,31 @@ export default function AllTasks({
           workspace_id: spaceId,
           status_type,
         }).unwrap();
-        setTasks(tasksPayload);
-      } catch (error) {}
+
+        // ✅ store only the array of tasks
+        setTasks(tasksPayload.tasks || []);
+      } catch (error) {
+        console.error("Failed to fetch tasks:", error);
+        setTasks([]); // fallback empty
+      }
     }
 
-    fetchData();
-  }, [status_type]);
+    if (spaceId) {
+      fetchData();
+    }
+  }, [status_type, spaceId, fetchTasks]);
 
   return (
-    <div className="py-2 h-[600px] overflow-y-auto">
+    <div className="py-2 overflow-y-auto">
       {isLoading && <Loader />}
+      {!isLoading && tasks.length === 0 && (
+        <p className="text-gray-500 text-sm">No tasks found</p>
+      )}
       {!isLoading &&
         tasks.length > 0 &&
-        tasks.map((task: any, idx: number) => <Task key={idx} {...task} />)}
+        tasks.map((task: any) => (
+          <Task key={task._id} {...task} />
+        ))}
     </div>
   );
 }

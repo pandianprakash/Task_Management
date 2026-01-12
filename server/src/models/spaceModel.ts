@@ -1,16 +1,15 @@
-import { model, Schema, Types, ObjectId } from "mongoose";
+import { model, Schema, Types, Document } from "mongoose";
 
-interface ISpace {
+export interface ISpace extends Document {
   name: string;
-  members: string[];
+  members: Types.ObjectId[];   // 👈 ObjectId[] use செய்யணும்
   admin: Types.ObjectId;
 }
 
-const spaceModel = new Schema<ISpace>({
+const spaceSchema = new Schema<ISpace>({
   name: { type: String, required: true },
-  members: [{ type: Schema.Types.ObjectId, ref: "User", unique: true }],
-
+  members: [{ type: Schema.Types.ObjectId, ref: "User" }], // array of ObjectIds
   admin: { type: Schema.Types.ObjectId, required: true, ref: "User" },
 });
 
-export const Space = model<ISpace>("Space", spaceModel);
+export const Space = model<ISpace>("Space", spaceSchema);

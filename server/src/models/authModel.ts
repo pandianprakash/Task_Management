@@ -1,15 +1,16 @@
 import { Schema, model } from "mongoose";
 
-type StringOrNull = string | null
+type StringOrNull = string | null;
 
 interface IUser {
   name: string;
   email: string;
   password: string;
   confirmPassword?: string;
-  verified: boolean
-  passwordResetToken: StringOrNull
-  passwordResetAt: StringOrNull
+  verified: boolean;
+  passwordResetToken: StringOrNull;
+  passwordResetAt: StringOrNull;
+  isAdmin: boolean; // 👈 added
 }
 
 const userSchema = new Schema<IUser>({
@@ -17,9 +18,10 @@ const userSchema = new Schema<IUser>({
   email: { type: String, required: true, index: true },
   password: { type: String, required: true },
   confirmPassword: { type: String, required: false },
-  verified: { type: Boolean, required: false, default: false},
+  verified: { type: Boolean, required: false, default: false },
   passwordResetAt: { type: String, required: false },
-  passwordResetToken: { type: String, required: false}
+  passwordResetToken: { type: String, required: false },
+  isAdmin: { type: Boolean, default: false }, // 👈 default false
 });
 
 export const User = model<IUser>("User", userSchema);

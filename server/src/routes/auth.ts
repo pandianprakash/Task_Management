@@ -7,6 +7,7 @@ import {
   logout,
   forgotPassword,
   resetPassword,
+  getAllUsers,
 } from "@controllers/authController";
 import loginLimiter from "@middlewares/loginLimiter";
 
@@ -19,5 +20,6 @@ router.patch("/forgot-password/:email", forgotPassword);
 router.patch("/reset-password", resetPassword);
 router.post("/logout", logout);
 router.get("/get-user", getUser);
+router.get ("/get-allusers", getAllUsers)
 
 export default router;

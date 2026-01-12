@@ -20,6 +20,7 @@
       "@/*": ["./src/*"],
       "app/*": ["./src/app/*"],
       "components/*": ["./src/components/*"],
+      "pages/*": ["./src/components/Page/*"],
       "assets/*": ["./src/assets/*"],
       "context/*": ["./src/context/*"],
       "features/*": ["./src/features/*"],

@@ -7,11 +7,12 @@ import {
   deleteTask,
   fetchUserTasks,
   getAllTasksInWorkspace,
+  upload,
 } from "@controllers/taskController";
 
 const router = express.Router();
 
-router.post("/new-task", verifyJWT, createTask);
+router.post("/new-task", verifyJWT, upload.array("attachments"), createTask);
 router.patch("/update-task-status/:taskId", verifyJWT, updateTaskStatus);
 router.patch("/update-task/:task_id", verifyJWT, updateTaskDetails);
 router.delete("/delete-task/:id", verifyJWT, deleteTask);

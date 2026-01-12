@@ -7,6 +7,7 @@ import authReducer from "features/api/authSlice";
 
 const rootReducer = combineReducers({
   [appApi.reducerPath]: appApi.reducer,
+  
   auth: authReducer,
 });
 

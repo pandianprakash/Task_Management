@@ -14,6 +14,7 @@ import {
 } from "features/api/taskApi";
 import DeleteTask from "components/Modals/DeleteTask";
 import { useWorkSpaceContext } from "components/WorkSpace/WorkSpace";
+import TaskDetailsModal from "components/TasksTab/TaskDetailsModal";
 
 interface EditTaskFormData {
   title: string;
@@ -29,19 +30,26 @@ export default function Task(props: TaskProp) {
     description: props.description,
     completion_date: props.completion_date,
   });
+
   const [updateTask, { isLoading: updatingTask }] = useUpdateTaskMutation();
   const formRef = useRef<HTMLFormElement>(null);
   const [updateTaskStatus, { isLoading: updatingTaskStatus }] =
     useUpdateTaskStatusMutation();
+
   const [showDeleteTaskModal, setShowDeleteTaskModal] = useState<
     boolean | undefined
   >(undefined);
+
+  const [showDetails, setShowDetails] = useState<boolean | undefined>(undefined);
+
   const { setSelectedTask, userIsAdmin } = useWorkSpaceContext();
 
+  // keep completed in sync
   useEffect(() => {
     setCompleted(props.status === "completed");
   }, [props.status]);
 
+  // exit edit mode if clicked outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (formRef.current && !formRef.current.contains(event.target as Node)) {
@@ -54,10 +62,14 @@ export default function Task(props: TaskProp) {
     };
   }, []);
 
-  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handleCardClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    // Prevent triggering when clicking delete button
+    if ((event.target as HTMLElement).closest(".ignore-card-click")) return;
+
     if (userIsAdmin) {
-      event.stopPropagation();
-      setIsEditMode(true);
+      setIsEditMode(true); // admin can edit
+    } else {
+      setShowDetails(true); // user sees details popup
     }
   };
 
@@ -74,16 +86,18 @@ export default function Task(props: TaskProp) {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
-      const payload = await updateTask({
+      await updateTask({
         ...taskData,
         task_id: props._id,
       }).unwrap();
     } catch (error) {
+      console.error("❌ Update task failed:", error);
     } finally {
       setIsEditMode(false);
     }
   };
 
+  // reset when props change
   useEffect(() => {
     setTaskData({
       title: props.title,
@@ -93,90 +107,115 @@ export default function Task(props: TaskProp) {
   }, [props]);
 
   return (
-    <div className="border-0 p-2 rounded-xl shadow-md w mb-3 relative bg-fade-blue hover:bg-regular-fade">
-      {!isEditMode && (
-        <span className="hover:bg-gray-500 rounded-full absolute right-2 top-2 p-1">
-          <FiMoreVertical
-            role="button"
-            size={15}
-            onClick={() => {
-              setSelectedTask(props._id);
-              setShowDeleteTaskModal(true);
-            }}
-            color="white"
-          />
-        </span>
-      )}
-      <div key={props._id} className="cursor-pointer p-2" onClick={handleClick}>
-        {isEditMode ? (
-          <form className="flex flex-col" ref={formRef} onSubmit={handleSubmit}>
-            <input
-              type="text"
-              name="title"
-              className="form__input"
-              value={taskData.title}
-              onChange={handleChange}
+    <>
+      <div
+        className="border-0 p-2 rounded-xl shadow-md mb-3 relative bg-fade-blue hover:bg-regular-fade cursor-pointer"
+        onClick={handleCardClick}
+      >
+        {/* Delete icon (admin only) */}
+        {!isEditMode && userIsAdmin && (
+          <span className="ignore-card-click hover:bg-gray-500 rounded-full absolute right-2 top-2 p-1">
+            <FiMoreVertical
+              role="button"
+              size={15}
+              onClick={() => {
+                setSelectedTask(props._id);
+                setShowDeleteTaskModal(true);
+              }}
+              color="white"
             />
-            <textarea
-              name="description"
-              className="form__input"
-              value={taskData.description}
-              rows={5}
-              onChange={handleChange}
-            />
-            <input
-              name="completion_date"
-              value={taskData.completion_date}
-              className="form__input"
-              type="date"
-              onChange={handleChange}
-              required
-            />
-            <button type="submit" className="btn mt-4" disabled={updatingTask}>
-              Save
-            </button>
-          </form>
-        ) : (
-          <>
-            <h1 className="font-bold text-sm text-custom-blue">{props.title}</h1>
-            <p className="text-sm my-1 text-custom-blue">{props.description}</p>
-            {userIsAdmin && (
-              <p className="text-sm text-custom-blue">
-                Assigned to:{" "}
-                <span className="font-semibold">{props.assignee.name}</span>
-              </p>
-            )}
-            {!completed && <p className="text-custom-blue">To submit: {props.completion_date}</p>}
-          </>
+          </span>
         )}
+
+        <div className="p-2">
+          {isEditMode ? (
+            <form className="flex flex-col" ref={formRef} onSubmit={handleSubmit}>
+              <input
+                type="text"
+                name="title"
+                className="form__input"
+                value={taskData.title}
+                onChange={handleChange}
+              />
+              <textarea
+                name="description"
+                className="form__input"
+                value={taskData.description}
+                rows={5}
+                onChange={handleChange}
+              />
+              <input
+                name="completion_date"
+                value={taskData.completion_date}
+                className="form__input"
+                type="date"
+                onChange={handleChange}
+                required
+              />
+              <button type="submit" className="btn mt-4" disabled={updatingTask}>
+                Save
+              </button>
+            </form>
+          ) : (
+            <>
+              <h1 className="font-bold text-sm text-custom-blue">
+                {props.title}
+              </h1>
+              <p className="text-sm my-1 text-custom-blue">{props.description}</p>
+
+              {userIsAdmin && props.assignee && (
+                <p className="text-sm text-custom-blue">
+                  Assigned to:{" "}
+                  <span className="font-semibold">{props.assignee?.name}</span>
+                </p>
+              )}
+
+              {!completed && (
+                <p className="text-custom-blue">
+                  To submit: {props.completion_date}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Toggle for admin only */}
+        {userIsAdmin && !isEditMode && (
+          <ToggleSwitch
+            disabled={updatingTaskStatus}
+            className="my-1"
+            color="purple"
+            checked={completed}
+            label={completed ? "Completed ✅" : "Pending"}
+            onChange={async (checked) => {
+              setCompleted((prev) => !prev);
+              try {
+                await updateTaskStatus({
+                  taskId: props._id,
+                  status: checked ? "completed" : "pending",
+                }).unwrap();
+              } catch (err) {
+                console.error("❌ Update status failed:", err);
+              }
+            }}
+          />
+        )}
+
+        {/* Delete Task Modal */}
+        <DeleteTask
+          show={showDeleteTaskModal}
+          setShowDeleteTaskModal={setShowDeleteTaskModal}
+        />
       </div>
-      {!isEditMode && (
-        <ToggleSwitch
-          disabled={updatingTaskStatus}
-          className="my-1"
-          color="purple"
-          checked={completed}
-          label={completed ? "Completed ️✅" : "Pending"}
-          onChange={async function (checked) {
-            setCompleted((prev) => !prev);
-            if (checked) {
-              const payload = await updateTaskStatus({
-                taskId: props._id,
-                status: "completed",
-              }).unwrap();
-            } else {
-              const payload = await updateTaskStatus({
-                taskId: props._id,
-                status: "pending",
-              }).unwrap();
-            }
-          }}
+
+      {/* Details Modal for non-admin */}
+      {!userIsAdmin && (
+        <TaskDetailsModal
+          show={showDetails}
+          setShow={setShowDetails}
+          task={props}
         />
       )}
-      <DeleteTask
-        show={showDeleteTaskModal}
-        setShowDeleteTaskModal={setShowDeleteTaskModal}
-      />
-    </div>
+    </>
   );
 }

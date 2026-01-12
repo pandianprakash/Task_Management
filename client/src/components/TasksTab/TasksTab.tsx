@@ -10,7 +10,7 @@ export default function TasksTab() {
   );
 
   return (
-    <div className="w-1/5 h-screen p-3 bg-[#EAF1FB] flex flex-col">
+    <div className="w-1/5  p-3 bg-[#EAF1FB] flex flex-col">
       {userIsAdmin && (
         <button
           onClick={() => setShowTaskModal(true)}

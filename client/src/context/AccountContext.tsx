@@ -1,4 +1,4 @@
-import { createContext, useState, useContext } from "react";
+import { createContext, useState, useContext, useEffect } from "react";
 import { ProviderProp } from "@/types";
 import { selectCurrentUser } from "features/api/authSlice";
 import { useAppSelector } from "hooks/redux";
@@ -13,17 +13,38 @@ interface AccountProp {
 
 const AccountContext = createContext<AccountProp>({} as AccountProp);
 
-export const useAccountContext = () => {
-  return useContext(AccountContext);
-};
+export const useAccountContext = () => useContext(AccountContext);
 
 export const AccountProvider = ({ children }: ProviderProp) => {
   const [hasAccount, setHasAccount] = useState(false);
-  const userData = useAppSelector(selectCurrentUser)
-  const [user, setUser] = useState(userData);
+
+  // ✅ pull from redux
+  const reduxUser = useAppSelector(selectCurrentUser);
+
+  // ✅ restore from localStorage on init
+  const [user, setUser] = useState<any>(() => {
+    const stored = localStorage.getItem("user");
+    return stored ? JSON.parse(stored) : null;
+  });
 
   const changeHasAccount = () => setHasAccount((prev) => !prev);
- 
+
+  // ✅ if redux has user, overwrite & persist
+  useEffect(() => {
+    if (reduxUser) {
+      setUser(reduxUser);
+      localStorage.setItem("user", JSON.stringify(reduxUser));
+    }
+  }, [reduxUser]);
+
+  // ✅ whenever user changes manually, keep in localStorage
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem("user", JSON.stringify(user));
+    } else {
+      localStorage.removeItem("user");
+    }
+  }, [user]);
 
   return (
     <AccountContext.Provider

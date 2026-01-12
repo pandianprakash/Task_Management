@@ -9,15 +9,15 @@ const workspaceApi = appApi.injectEndpoints({
         method: "post",
         body: body,
       }),
-      invalidatesTags: ["Spaces"]
+      invalidatesTags: ["Spaces"],
     }),
 
-    getUserWorkSpaces: build.query({
-      query: ({ userId, user_email }) => ({
-        url: `/spaces/get-user-spaces/${userId}?user_email=${user_email}`,
-      }),
-      providesTags: ["Spaces"]
-    }),
+   getUserWorkSpaces: build.query({
+  query: ({ userId, user_email }) => ({
+    url: `/spaces/get-user-spaces/${userId}?user_email=${user_email}`,
+  }),
+  providesTags: ["Spaces"],
+}),
 
     addWorkSpaceMember: build.mutation({
       query: ({ admin_id, workspace_id, email }) => ({
@@ -25,7 +25,7 @@ const workspaceApi = appApi.injectEndpoints({
         method: "PATCH",
         body: { email, admin_id },
       }),
-      invalidatesTags: ["Spaces"]
+      invalidatesTags: ["Spaces"],
     }),
 
     getWorkSpaceMembers: build.query({
@@ -33,7 +33,7 @@ const workspaceApi = appApi.injectEndpoints({
     }),
 
     getWorkSpace: build.query({
-      query: (spaceId) => '/spaces/space/' + spaceId 
+      query: (spaceId) => "/spaces/space/" + spaceId,
     }),
 
     inviteMember: build.mutation({
@@ -50,7 +50,17 @@ const workspaceApi = appApi.injectEndpoints({
         method: "PATCH",
         body: { token, userId },
       }),
-      invalidatesTags: ["Spaces"]
+      invalidatesTags: ["Spaces"],
+    }),
+
+    // 👇 New delete endpoint
+    deleteWorkSpace: build.mutation({
+      query: ({ workspace_id, admin_id }) => ({
+        url: `/spaces/${workspace_id}`,
+        method: "DELETE",
+        body: { admin_id }, // backend requires admin_id
+      }),
+      invalidatesTags: ["Spaces"],
     }),
   }),
 });
@@ -62,5 +72,6 @@ export const {
   useGetWorkSpaceMembersQuery,
   useInviteMemberMutation,
   useValidateMemberInviteMutation,
-  useGetWorkSpaceQuery
+  useGetWorkSpaceQuery,
+  useDeleteWorkSpaceMutation, // 👈 export new hook
 } = workspaceApi;

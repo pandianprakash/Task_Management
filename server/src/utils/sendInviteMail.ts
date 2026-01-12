@@ -1,64 +1,32 @@
+const SibApiV3Sdk = require("sib-api-v3-sdk");
+
 export async function sendInviteMail(
   from: string,
   to: string,
   url_link: string,
   subject: string
 ) {
-  const apiKey = `${process.env.EMAIL_API_KEY}`;
-
-  const endpoint = "https://api.brevo.com/v3/smtp/email";
-  const headers = {
-    accept: "application/json",
-    "api-key": apiKey,
-    "content-type": "application/json",
-  };
-  const payload = {
-    sender: { email: from },
-    to: [{ email: to }],
-    replyTo: { email: from },
-    subject: subject,
-    htmlContent: `
-        <html>
-        <head>
-        <style>
-        a {
-        background-color: #ceda81;
-        color: blue;
-        padding: 10px;
-        border-radius: 5px;
-        text-decoration: none;
-        }
-        
-        a::after {
-        content: " →"
-        }
-        
-        </style>
-        </head>
-        <body>
-        
-        <h4>Click the button to join Workspace.</h4>
-        <a href=${url_link} target="_blank">Accept Invite</a>
-        
-        <p>If you are receiving this email by mistake just ignore it.</p>
-        
-        </body>
-        </html> 
-        `,
-  };
-
   try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-    });
+    const defaultClient = SibApiV3Sdk.ApiClient.instance;
+    const apiKey = defaultClient.authentications["api-key"];
+    apiKey.apiKey = process.env.EMAIL_API_KEY as string;
+    const apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
 
-    if (!res.ok) {
-      throw new Error("Failed to send invite");
-    }
+    const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+    sendSmtpEmail.subject = subject;
+    sendSmtpEmail.htmlContent = `
+      <h4>Click below to join Workspace</h4>
+      <a href="${url_link}" target="_blank">Accept Invite</a>
+      <p>If you received this mail by mistake, ignore it.</p>
+    `;
+    sendSmtpEmail.sender = { email: from, name: "Task Manager App" };
+    sendSmtpEmail.to = [{ email: to }];
+
+    const data = await apiInstance.sendTransacEmail(sendSmtpEmail);
+    console.log("✅ Invite sent:", data);
     return "success";
-  } catch (error) {
+  } catch (error: any) {
+    console.error("❌ sendInviteMail error:", error.message);
     throw new Error("Failed to send invite");
   }
 }

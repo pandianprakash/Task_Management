@@ -8,7 +8,7 @@ import UserTasks from "components/TasksTab/UserTasks";
 import Notes from "components/Notes/Notes";
 import type { CustomFlowbiteTheme } from "flowbite-react";
 
-const customTheme: CustomFlowbiteTheme["tab"] = {
+const customTheme: CustomFlowbiteTheme["tabs"] = {
   tablist: {
     tabitem: {
       styles: {
@@ -54,10 +54,13 @@ export default function TasksList() {
           </select>
         )}
         {userIsAdmin ? <AllTasks status_type={status} /> : <UserTasks />}
+        
       </Tabs.Item>
+      
       <Tabs.Item className="" icon={TbNotes} title="My notes">
         <Notes />
       </Tabs.Item>
+      
     </Tabs.Group>
   );
 }

@@ -25,4 +25,7 @@ router.patch("/validate/add-member", spaceController.addMember);
 // Get all users of a Space
 router.get("/get-space-members/:spaceId", verifyJWT, spaceController.getSpaceMembers);
 
+router.patch("/:workspace_id/add-member", spaceController.addWorkSpaceMember);
+router.delete("/:workspace_id", spaceController.deleteSpace);
+
 export default router;

@@ -13,8 +13,8 @@ export const login = async (req: Request, res: Response) => {
     const existingUser = await User.findOne({ email });
     if (!existingUser)
       return res.status(404).json({ message: "User doesn't exist!" });
-    const isPassCorrect = await bcrypt.compare(password, existingUser.password);
 
+    const isPassCorrect = await bcrypt.compare(password, existingUser.password);
     if (!isPassCorrect)
       return res.status(400).json({ message: "Incorrect credentials!" });
 
@@ -24,6 +24,7 @@ export const login = async (req: Request, res: Response) => {
           name: existingUser.name,
           email: existingUser.email,
           userId: existingUser._id,
+          isAdmin: existingUser.isAdmin, // 👈 include in token
         },
       },
       `${process.env.ACCESS_TOKEN_SECRET}`,
@@ -36,33 +37,34 @@ export const login = async (req: Request, res: Response) => {
           name: existingUser.name,
           email: existingUser.email,
           userId: existingUser._id,
+          isAdmin: existingUser.isAdmin, // 👈 include in refresh
         },
       },
       `${process.env.REFRESH_TOKEN_SECRET}`,
       { expiresIn: config.refresh_token_expire_duration }
     );
 
-    // Create secure cookie with refresh token
     res.cookie("jwt", refreshToken, {
-      httpOnly: true, //accessible only by web server
-      secure: true, //https
-      sameSite: "none", //cross-site cookie
-      maxAge: 7 * 24 * 60 * 60 * 1000, //cookie expiry: set to match rT
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    // Send accessToken containing user info
     res.json({
       accessToken,
       user: {
         name: existingUser.name,
         email: existingUser.email,
         userId: existingUser._id,
+        isAdmin: existingUser.isAdmin, // 👈 return to frontend
       },
     });
   } catch (error) {
     res.status(500).json({ message: "Something went wrong!" });
   }
 };
+
 
 // @desc register new user and login the user
 // @route POST /auth
@@ -81,6 +83,7 @@ export const register = async (req: Request, res: Response) => {
       password: hashedPassword,
       name,
       verified: false,
+      
     });
 
     const accessToken = jwt.sign(
@@ -89,6 +92,7 @@ export const register = async (req: Request, res: Response) => {
           name: newUser.name,
           email: newUser.email,
           userId: newUser._id,
+          isAdmin: newUser.isAdmin || false, 
         },
       },
       `${process.env.ACCESS_TOKEN_SECRET}`,
@@ -101,6 +105,7 @@ export const register = async (req: Request, res: Response) => {
           name: newUser.name,
           email: newUser.email,
           userId: newUser._id,
+          
         },
       },
       `${process.env.REFRESH_TOKEN_SECRET}`,
@@ -122,6 +127,7 @@ export const register = async (req: Request, res: Response) => {
         name: newUser.name,
         email: newUser.email,
         userId: newUser._id,
+        isAdmin: newUser.isAdmin || false,
       },
     });
   } catch (error) {
@@ -165,6 +171,7 @@ export const refresh = (req: Request, res: Response) => {
           name: foundUser.name,
           email: foundUser.email,
           userId: foundUser._id,
+          isAdmin: foundUser.isAdmin, // 👈 return to frontend
         },
       });
     }
@@ -278,9 +285,32 @@ export const getUser = async (req: Request, res: Response) => {
       return res.status(404).json(null);
     }
 
-    return res.status(200).json(user);
+    return res.status(200).json({
+  name: user.name,
+  email: user.email,
+  userId: user._id,
+  isAdmin: user.isAdmin,  // ✅ add this
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json("An error occurred! Could not get user.");
   }
 };
+
+// @desc Get all users (only admins can access)
+// @route GET /auth/users
+export const getAllUsers = async (req: Request, res: Response) => {
+  try {
+    const users = await User.find().lean(); // users list
+    const count = await User.countDocuments(); // total count
+
+    res.status(200).json({
+      count,  
+      users,  
+    });
+  } catch (error: any) {
+    console.error("🔥 Error fetching users:", error.message);
+    res.status(500).json({ message: "Could not fetch users", error: error.message });
+  }
+};
+
